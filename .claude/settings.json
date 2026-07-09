@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python app.py)",
+      "Bash(curl -s -X POST http://127.0.0.1:5001/ -d \"username=admin&password=admin123\")",
+      "Bash(curl -s -X POST http://127.0.0.1:5001/ -d \"username=admin%27&password=admin123\")",
+      "Bash(curl -s -X POST http://127.0.0.1:5001/ -d \"username=admin%27--&password=wrongpass\")",
+      "Bash(curl -s -X POST http://127.0.0.1:5001/ -d \"username=admin%27+OR+1%3D1--&password=wrongpass\")",
+      "Bash(kill %1)",
+      "Bash(pkill -f \"python app.py\")"
+    ]
+  }
+}

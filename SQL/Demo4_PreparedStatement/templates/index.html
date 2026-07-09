@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SQL 注入教学 Demo</title>
+<style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+        font-family: "Microsoft YaHei", "微软雅黑", sans-serif;
+        background: #1a1a2e;
+        color: #eee;
+        min-height: 100vh;
+        padding: 20px;
+    }
+    h1 {
+        text-align: center;
+        margin-bottom: 8px;
+        font-size: 24px;
+        color: #e94560;
+    }
+    .subtitle {
+        text-align: center;
+        margin-bottom: 20px;
+        color: #999;
+        font-size: 14px;
+    }
+
+    /* 输入区 */
+    .input-area {
+        max-width: 900px;
+        margin: 0 auto 20px;
+        display: flex;
+        gap: 10px;
+        align-items: center;
+    }
+    .input-area label {
+        font-weight: bold;
+        white-space: nowrap;
+        font-size: 15px;
+    }
+    .input-area input {
+        flex: 1;
+        padding: 12px 16px;
+        font-size: 16px;
+        font-family: "Consolas", "Courier New", monospace;
+        border: 2px solid #444;
+        border-radius: 6px;
+        background: #16213e;
+        color: #0f0;
+        outline: none;
+    }
+    .input-area input:focus { border-color: #e94560; }
+    .input-area button {
+        padding: 12px 28px;
+        font-size: 16px;
+        font-weight: bold;
+        border: none;
+        border-radius: 6px;
+        background: #e94560;
+        color: #fff;
+        cursor: pointer;
+        white-space: nowrap;
+    }
+    .input-area button:hover { background: #c73652; }
+
+    /* 预设按钮 */
+    .presets {
+        max-width: 900px;
+        margin: 0 auto 20px;
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+    .presets button {
+        padding: 6px 14px;
+        font-size: 13px;
+        font-family: "Consolas", "Courier New", monospace;
+        border: 1px solid #555;
+        border-radius: 4px;
+        background: #16213e;
+        color: #ccc;
+        cursor: pointer;
+    }
+    .presets button:hover { border-color: #e94560; color: #e94560; }
+
+    /* 左右对比 */
+    .compare {
+        max-width: 900px;
+        margin: 0 auto;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+    }
+    .panel {
+        border-radius: 8px;
+        overflow: hidden;
+    }
+    .panel h2 {
+        text-align: center;
+        padding: 10px;
+        font-size: 16px;
+    }
+    .left-panel h2 { background: #c0392b; }
+    .right-panel h2 { background: #27ae60; }
+    .panel-body {
+        background: #16213e;
+        padding: 14px;
+    }
+
+    /* 信息行 */
+    .info-block {
+        margin-bottom: 12px;
+    }
+    .info-label {
+        font-size: 12px;
+        color: #888;
+        margin-bottom: 4px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+    .info-value {
+        background: #0d1b2a;
+        border: 1px solid #333;
+        border-radius: 4px;
+        padding: 10px 12px;
+        font-family: "Consolas", "Courier New", monospace;
+        font-size: 13px;
+        word-break: break-all;
+        line-height: 1.5;
+        color: #e0e0e0;
+    }
+    .info-value.sql { color: #f1c40f; }
+    .info-value.params { color: #2ecc71; }
+    .info-value.error { color: #e74c3c; border-color: #e74c3c; }
+
+    /* 结果表格 */
+    .result-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 4px;
+    }
+    .result-table th {
+        background: #0d1b2a;
+        padding: 8px 10px;
+        text-align: left;
+        font-size: 12px;
+        color: #888;
+        border-bottom: 2px solid #333;
+    }
+    .result-table td {
+        padding: 7px 10px;
+        font-size: 13px;
+        font-family: "Consolas", "Courier New", monospace;
+        border-bottom: 1px solid #222;
+    }
+    .result-table tr:hover td { background: rgba(233, 69, 96, 0.1); }
+    .no-result {
+        color: #666;
+        text-align: center;
+        padding: 20px;
+        font-size: 13px;
+    }
+
+    /* 高亮注入标记 */
+    .highlight-inject {
+        color: #e94560;
+        font-weight: bold;
+    }
+</style>
+</head>
+<body>
+
+<h1>SQL 注入对比实验</h1>
+<p class="subtitle">同一个输入，两种处理方式，观察数据库实际执行了什么</p>
+
+<!-- 输入区 -->
+<div class="input-area">
+    <label>用户名输入：</label>
+    <input type="text" id="username" name="username" value="{{ user_input }}" autofocus>
+    <button onclick="doQuery()">执 行</button>
+</div>
+
+<!-- 预设 -->
+<div class="presets">
+    <span style="color:#888;line-height:30px;">预设输入：</span>
+    <button onclick="setInput('admin')">admin</button>
+    <button onclick="setInput("admin'")">admin'</button>
+    <button onclick="setInput("admin' OR 1=1--")">admin' OR 1=1--</button>
+    <button onclick="setInput("' OR '1'='1")">' OR '1'='1</button>
+    <button onclick="setInput("admin'--")">admin'--</button>
+    <button onclick="setInput("nonexistent")">nonexistent</button>
+</div>
+
+<!-- 左右对比 -->
+<div class="compare">
+
+    <!-- ============ 左边：字符串拼接 ============ -->
+    <div class="panel left-panel">
+        <h2>❌ 字符串拼接（不安全）</h2>
+        <div class="panel-body">
+
+            <div class="info-block">
+                <div class="info-label">最终执行的 SQL（用户输入直接拼进去）</div>
+                <div class="info-value sql">{{ left.sql | safe }}</div>
+            </div>
+
+            <div class="info-block">
+                <div class="info-label">绑定参数</div>
+                <div class="info-value" style="color:#e74c3c;">无 —— 字符串直接拼接，没有参数分离</div>
+            </div>
+
+            <div class="info-block">
+                <div class="info-label">数据库执行结果</div>
+                {% if left.error %}
+                <div class="info-value error">{{ left.error }}</div>
+                {% elif left.rows %}
+                <table class="result-table">
+                    <tr><th>ID</th><th>用户名</th><th>密码</th><th>角色</th></tr>
+                    {% for row in left.rows %}
+                    <tr><td>{{ row[0] }}</td><td>{{ row[1] }}</td><td>{{ row[2] }}</td><td>{{ row[3] }}</td></tr>
+                    {% endfor %}
+                </table>
+                <div style="color:#e94560;margin-top:8px;font-size:13px;">
+                    ⚠ 共查出 <b>{{ left.rows|length }}</b> 条记录
+                </div>
+                {% else %}
+                <div class="no-result">无匹配记录</div>
+                {% endif %}
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ============ 右边：参数绑定 ============ -->
+    <div class="panel right-panel">
+        <h2>✅ 参数绑定（安全）</h2>
+        <div class="panel-body">
+
+            <div class="info-block">
+                <div class="info-label">SQL 模板（? 是占位符）</div>
+                <div class="info-value sql">{{ right.sql }}</div>
+            </div>
+
+            <div class="info-block">
+                <div class="info-label">绑定的参数（分开传递）</div>
+                <div class="info-value params">{{ right.params }}</div>
+            </div>
+
+            <div class="info-block">
+                <div class="info-label">数据库执行结果</div>
+                {% if right.error %}
+                <div class="info-value error">{{ right.error }}</div>
+                {% elif right.rows %}
+                <table class="result-table">
+                    <tr><th>ID</th><th>用户名</th><th>密码</th><th>角色</th></tr>
+                    {% for row in right.rows %}
+                    <tr><td>{{ row[0] }}</td><td>{{ row[1] }}</td><td>{{ row[2] }}</td><td>{{ row[3] }}</td></tr>
+                    {% endfor %}
+                </table>
+                <div style="color:#27ae60;margin-top:8px;font-size:13px;">
+                    ✓ 共查出 <b>{{ right.rows|length }}</b> 条记录
+                </div>
+                {% else %}
+                <div class="no-result">无匹配记录</div>
+                {% endif %}
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+<script>
+function doQuery() {
+    const val = document.getElementById("username").value;
+    if (!val.trim()) return;
+
+    // 用表单 POST 提交
+    const form = document.createElement("form");
+    form.method = "POST";
+    form.style.display = "none";
+    const input = document.createElement("input");
+    input.name = "username";
+    input.value = val;
+    form.appendChild(input);
+    document.body.appendChild(form);
+    form.submit();
+}
+
+function setInput(val) {
+    document.getElementById("username").value = val;
+    doQuery();
+}
+
+// 回车提交
+document.getElementById("username").addEventListener("keydown", function(e) {
+    if (e.key === "Enter") doQuery();
+});
+</script>
+
+</body>
+</html>
