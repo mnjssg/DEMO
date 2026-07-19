@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>登录 — Spring Security Demo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .login-container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 40px;
+            width: 100%;
+            max-width: 420px;
+        }
+        .login-container h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 8px;
+            font-size: 28px;
+        }
+        .login-container .subtitle {
+            text-align: center;
+            color: #888;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            color: #555;
+            font-weight: 500;
+            font-size: 14px;
+        }
+        .form-group input {
+            width: 100%;
+            padding: 12px 14px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        .btn-login {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .btn-login:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.5);
+        }
+        .error-message {
+            background: #fff2f0;
+            border: 1px solid #ffccc7;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 20px;
+            color: #cf1322;
+            font-size: 14px;
+        }
+        .logout-message {
+            background: #f6ffed;
+            border: 1px solid #b7eb8f;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 20px;
+            color: #389e0d;
+            font-size: 14px;
+        }
+        .register-link {
+            text-align: center;
+            margin-top: 20px;
+            color: #888;
+            font-size: 14px;
+        }
+        .register-link a {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 600;
+        }
+        .register-link a:hover {
+            text-decoration: underline;
+        }
+        .demo-info {
+            background: #f0f5ff;
+            border: 1px solid #adc6ff;
+            border-radius: 8px;
+            padding: 12px;
+            margin-top: 20px;
+            font-size: 12px;
+            color: #555;
+            line-height: 1.8;
+        }
+        .demo-info strong {
+            color: #1d39c4;
+        }
+        .badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+        .badge-admin {
+            background: #ffd6e7;
+            color: #a8071a;
+        }
+        .badge-user {
+            background: #d6e4ff;
+            color: #1d39c4;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <h1>🔐 Spring Security</h1>
+        <p class="subtitle">Security 6 安全框架认证演示</p>
+
+        <!--
+        ★ 登录失败时显示错误信息
+        SecurityConfig 中配置了 failureUrl("/login?error")
+        所以这里通过 param.error 判断是否显示错误
+        -->
+        <div th:if="${param.error}" class="error-message">
+            ⚠️ 用户名或密码错误，请重试。
+        </div>
+
+        <!--
+        ★ 注销成功后显示提示
+        SecurityConfig 中配置了 logoutSuccessUrl("/login?logout")
+        -->
+        <div th:if="${param.logout}" class="logout-message">
+            ✅ 您已成功退出登录。
+        </div>
+
+        <!--
+        ★★★ 登录表单 ★★★
+
+        【重要】表单的 action 必须是 POST /login：
+          th:action="@{/login}"  → 渲染为 action="/login"
+          method="post"
+
+        【为什么 action 要指向 /login？】
+        因为 SecurityConfig 中配置了：
+          .loginProcessingUrl("/login")
+          Spring Security 的 UsernamePasswordAuthenticationFilter 会拦截 POST /login
+
+        【★ CSRF Token ★】
+        Spring Security 默认开启 CSRF（跨站请求伪造）防护。
+        所有 POST/PUT/DELETE 请求都需要携带 CSRF Token。
+        如果不添加下面这个隐藏字段，提交登录表单时会收到 403 Forbidden。
+
+        这是与 Session 版登录表单的最大区别之一！
+        Session 版没有 CSRF 保护，可以直接提交。
+
+        在 Thymeleaf 中，${_csrf.token} 和 ${_csrf.parameterName} 由
+        Spring Security 的 CsrfRequestDataValueProcessor 自动提供。
+        -->
+        <form th:action="@{/login}" method="post">
+            <!-- ★ CSRF Token — 必须！否则 403 -->
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+
+            <div class="form-group">
+                <label for="username">用户名</label>
+                <!--
+                ★ name="username" 是 Spring Security 默认的用户名字段名
+                UsernamePasswordAuthenticationFilter 通过 request.getParameter("username") 获取
+
+                如果要用其他字段名（如 "email"），需要在 SecurityConfig 中配置：
+                  .usernameParameter("email")
+                -->
+                <input type="text" id="username" name="username"
+                       placeholder="请输入用户名" required autofocus>
+            </div>
+
+            <div class="form-group">
+                <label for="password">密码</label>
+                <!--
+                ★ name="password" 是 Spring Security 默认的密码字段名
+                UsernamePasswordAuthenticationFilter 通过 request.getParameter("password") 获取
+
+                如果要用其他字段名（如 "pass"），需要在 SecurityConfig 中配置：
+                  .passwordParameter("pass")
+                -->
+                <input type="password" id="password" name="password"
+                       placeholder="请输入密码" required>
+            </div>
+
+            <button type="submit" class="btn-login">登 录</button>
+        </form>
+
+        <div class="register-link">
+            还没有账户？<a th:href="@{/register}">立即注册</a>
+        </div>
+
+        <div class="demo-info">
+            <strong>📋 演示账户：</strong><br>
+            管理员：<code>demo</code> / <code>password123</code>
+            <span class="badge badge-admin">ROLE_ADMIN</span><br>
+            普通用户：<code>user</code> / <code>password123</code>
+            <span class="badge badge-user">ROLE_USER</span><br>
+            <small style="color:#888;">
+                ★ 登录成功后，Admin 可访问 /admin；User 访问 /admin 会看到 403
+            </small>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="zh-CN"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<!--
+★ 注意：这里引入了两个 XML 命名空间：
+  1. xmlns:th  — Thymeleaf 标准标签（th:text、th:if 等）
+  2. xmlns:sec — Spring Security 扩展标签（sec:authorize、sec:authentication 等）
+
+  xmlns:sec 来自 thymeleaf-extras-springsecurity6 依赖。
+  这个依赖让 Thymeleaf 模板能在服务器端做权限判断，
+  不需要在 Controller 中把所有判断结果放进 Model。
+-->
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>首页 — Spring Security Demo</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f5f5;
+            min-height: 100vh;
+        }
+        .navbar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 16px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: white;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+        }
+        .navbar h2 { font-size: 20px; }
+        .navbar .user-info { font-size: 14px; text-align: right; }
+        .navbar .user-info .role {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            background: rgba(255,255,255,0.25);
+        }
+        .navbar .logout-btn {
+            background: rgba(255,255,255,0.2);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.4);
+            padding: 6px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            text-decoration: none;
+            margin-left: 16px;
+            transition: background 0.2s;
+        }
+        .navbar .logout-btn:hover { background: rgba(255,255,255,0.35); }
+        .container { max-width: 900px; margin: 30px auto; padding: 0 20px; }
+        .card {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+            padding: 24px;
+            margin-bottom: 20px;
+        }
+        .card h3 {
+            color: #333;
+            margin-bottom: 16px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #f0f0f0;
+            font-size: 18px;
+        }
+        .info-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        .info-table td { padding: 8px 10px; border-bottom: 1px solid #f0f0f0; }
+        .info-table td:first-child {
+            font-weight: 600;
+            color: #555;
+            width: 160px;
+            white-space: nowrap;
+        }
+        .info-table td:last-child {
+            color: #333;
+            word-break: break-all;
+        }
+        .highlight { color: #667eea; font-weight: 600; }
+        code { background: #f0f0f0; padding: 2px 6px; border-radius: 3px; font-size: 13px; }
+        .nav-links { display: flex; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
+        .nav-links a {
+            display: inline-block;
+            padding: 10px 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            transition: transform 0.2s;
+        }
+        .nav-links a:hover { transform: translateY(-2px); }
+        .admin-link {
+            background: linear-gradient(135deg, #f5222d 0%, #a8071a 100%) !important;
+        }
+        .user-link {
+            background: linear-gradient(135deg, #1890ff 0%, #096dd9 100%) !important;
+        }
+        .method-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            margin-right: 4px;
+            background: #e6f7ff;
+            color: #1890ff;
+        }
+    </style>
+</head>
+<body>
+    <div class="navbar">
+        <div>
+            <h2>🏠 Spring Security Demo</h2>
+            <span style="font-size:12px;opacity:0.8;">Security 6 认证 + RBAC 授权演示</span>
+        </div>
+        <div class="user-info">
+            <!--
+            ★ sec:authentication="name" — 在模板中直接获取当前用户名
+            等价于 Controller 中的 authentication.getName()
+            底层从 SecurityContextHolder.getContext().getAuthentication() 获取
+            -->
+            当前用户：<strong sec:authentication="name">用户名</strong>
+            <span class="role" sec:authentication="principal.authorities">角色</span>
+            <!--
+            ★ 退出登录 — 使用 GET 方式的链接
+            SecurityConfig 中配置了 logoutRequestMatcher(GET "/logout")
+            所以 <a href="/logout"> 即可触发 LogoutFilter
+            如果是默认的 POST 方式，需要改用表单提交
+            -->
+            <a th:href="@{/logout}" class="logout-btn">退出登录</a>
+        </div>
+    </div>
+
+    <div class="container">
+
+        <!-- ==============================================================
+        1. 用户基本信息
+        对应 Session 版 home.html 中的用户信息展示区域
+        区别：Security 版不需要从 Model 中取 session 属性
+        ================================================================ -->
+        <div class="card">
+            <h3>👤 用户基本信息</h3>
+            <table class="info-table">
+                <tr><td>用户 ID</td><td th:text="${userId}">-</td></tr>
+                <tr><td>用户名</td><td class="highlight" th:text="${username}">-</td></tr>
+                <tr><td>邮箱</td><td th:text="${email}">-</td></tr>
+                <tr><td>角色</td><td th:text="${role}">-</td></tr>
+                <tr><td>注册时间</td><td th:text="${createdAt}">-</td></tr>
+                <tr><td>Session ID</td><td><small th:text="${sessionId}">-</small></td></tr>
+            </table>
+        </div>
+
+        <!-- ==============================================================
+        2. 三种获取当前用户的方式对比（核心教学内容）
+        ================================================================ -->
+        <div class="card">
+            <h3>🔍 三种获取当前用户的方式</h3>
+            <table class="info-table">
+                <tr>
+                    <td><span class="method-badge">方式一</span> Principal</td>
+                    <td><code th:text="${principalName}">-</code></td>
+                </tr>
+                <tr>
+                    <td></td>
+                    <td style="font-size:12px;color:#888;">
+                        实际类型: <code th:text="${principalClass}">-</code><br>
+                        Java 标准接口，只有 getName() 方法，最轻量
+                    </td>
+                </tr>
+                <tr>
+                    <td><span class="method-badge">方式二</span> Authentication</td>
+                    <td><code th:text="${authName}">-</code></td>
+                </tr>
+                <tr>
+                    <td></td>
+                    <td style="font-size:12px;color:#888;">
+                        实际类型: <code th:text="${authClass}">-</code><br>
+                        Spring Security 接口，包含 principal + authorities + isAuthenticated
+                    </td>
+                </tr>
+                <tr>
+                    <td><span class="method-badge">方式三</span> SecurityContext</td>
+                    <td><code th:text="${contextAuthName}">-</code></td>
+                </tr>
+                <tr>
+                    <td></td>
+                    <td style="font-size:12px;color:#888;">
+                        上下文类型: <code th:text="${contextClass}">-</code><br>
+                        通过 SecurityContextHolder.getContext() 获取<br>
+                        ThreadLocal 策略: <code th:text="${contextHolderStrategy}">-</code><br>
+                        <strong>可在任何地方调用（不需要方法参数）</strong>
+                    </td>
+                </tr>
+            </table>
+        </div>
+
+        <!-- ==============================================================
+        3. 认证状态信息
+        ================================================================ -->
+        <div class="card">
+            <h3>🔐 认证状态</h3>
+            <table class="info-table">
+                <tr><td>是否已认证</td><td class="highlight" th:text="${isAuthenticated}">-</td></tr>
+                <tr><td>权限列表</td><td><code th:text="${authorities}">-</code></td></tr>
+            </table>
+        </div>
+
+        <!-- ==============================================================
+        4. 基于角色的页面导航（★ Spring Security 核心特性）
+        ================================================================ -->
+        <div class="card">
+            <h3>🧭 页面导航（基于角色控制）</h3>
+            <p style="font-size:14px;color:#888;margin-bottom:12px;">
+                以下链接根据当前用户的角色动态显示。
+                使用 <code>sec:authorize</code> 标签在服务器端判断权限。
+            </p>
+            <div class="nav-links">
+                <!-- 所有已登录用户都能看到首页 -->
+                <a th:href="@{/home}">🏠 首页</a>
+
+                <!--
+                ★ sec:authorize="hasRole('ROLE_USER')"
+                只有拥有 ROLE_USER 角色的用户才能看到这个链接
+                ROLE_ADMIN 用户如果同时有 ROLE_USER（本例中没有），也能看到
+
+                如果角色不匹配，这个 <a> 标签根本不会渲染到 HTML 中！
+                这是服务器端判断，不是客户端隐藏显示。
+                -->
+                <a sec:authorize="hasRole('ROLE_USER')"
+                   th:href="@{/user}" class="user-link">👤 用户主页</a>
+
+                <!--
+                ★ sec:authorize="hasRole('ROLE_ADMIN')"
+                只有拥有 ROLE_ADMIN 角色的用户才能看到这个链接
+
+                普通 ROLE_USER 用户在浏览器中完全看不到这个链接！
+                （查看源代码也不会出现，因为根本不渲染）
+                -->
+                <a sec:authorize="hasRole('ROLE_ADMIN')"
+                   th:href="@{/admin}" class="admin-link">⚙️ 管理后台</a>
+            </div>
+
+            <!-- 如果用户没有任何角色（理论上不会出现），显示提示 -->
+            <div sec:authorize="!hasRole('ROLE_USER') and !hasRole('ROLE_ADMIN')"
+                 style="color:#ff4d4f;font-size:13px;margin-top:10px;">
+                ⚠️ 当前用户没有任何角色，请联系管理员。
+            </div>
+        </div>
+
+        <!-- ==============================================================
+        5. 安全机制解释（教学说明卡片）
+        ================================================================ -->
+        <div class="card" style="font-size:13px;color:#555;line-height:1.8;">
+            <h3>📖 Spring Security 工作机制速览</h3>
+            <p>
+                <strong>① 请求进入 →</strong>
+                <code>DelegatingFilterProxy</code> → <code>SecurityFilterChain</code>
+                （包含 12+ 个 Filter）<br>
+                <strong>② 恢复安全上下文 →</strong>
+                <code>SecurityContextPersistenceFilter</code>
+                从 <code>HttpSession</code> 读取 <code>SecurityContext</code> 放入 <code>ThreadLocal</code><br>
+                <strong>③ 登录认证 →</strong>
+                <code>UsernamePasswordAuthenticationFilter</code>
+                → <code>AuthenticationManager</code>
+                → <code>DaoAuthenticationProvider</code>
+                → <code>UserDetailsService.loadUserByUsername()</code>
+                → <code>BCrypt.matches()</code><br>
+                <strong>④ 授权检查 →</strong>
+                <code>AuthorizationFilter</code>
+                检查 <code>.hasRole("ADMIN")</code> / <code>.authenticated()</code><br>
+                <strong>⑤ 请求结束 →</strong>
+                <code>SecurityContext</code> 持久化回 <code>HttpSession</code>，
+                清除 <code>ThreadLocal</code>
+            </p>
+            <p style="margin-top:10px;color:#888;">
+                <em>对照 Session 版：以上 ③④⑤ 在 Session 版中分别对应
+                AuthController.login()、AuthenticationInterceptor.preHandle()、
+                和无（Session 版没有自动清理机制）</em>
+            </p>
+        </div>
+    </div>
+</body>
+</html>

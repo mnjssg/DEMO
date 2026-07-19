@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="zh-CN"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>用户主页 — Spring Security Demo</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f5f5;
+            min-height: 100vh;
+        }
+        .navbar {
+            background: linear-gradient(135deg, #1890ff 0%, #096dd9 100%);
+            padding: 16px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: white;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+        }
+        .navbar h2 { font-size: 20px; }
+        .navbar .user-info { font-size: 14px; }
+        .navbar a { color: white; text-decoration: none; margin-left: 16px; }
+        .container { max-width: 700px; margin: 30px auto; padding: 0 20px; }
+        .card {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+            padding: 30px;
+            margin-bottom: 20px;
+        }
+        .card h3 { color: #333; margin-bottom: 16px; }
+        .role-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 15px;
+            font-size: 12px;
+            font-weight: 600;
+            background: #d6e4ff;
+            color: #1d39c4;
+        }
+        .info-box {
+            background: #e6f7ff;
+            border: 1px solid #91d5ff;
+            border-radius: 8px;
+            padding: 16px;
+            margin-top: 16px;
+            font-size: 13px;
+            color: #0050b3;
+            line-height: 1.8;
+        }
+        .admin-hint {
+            background: #fff7e6;
+            border: 1px solid #ffd591;
+            border-radius: 8px;
+            padding: 16px;
+            margin-top: 16px;
+            font-size: 13px;
+            color: #ad6800;
+            line-height: 1.8;
+        }
+        .nav-links { margin-top: 16px; }
+        .nav-links a {
+            display: inline-block;
+            padding: 10px 20px;
+            background: #1890ff;
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            margin-right: 10px;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="navbar">
+        <h2>👤 用户主页</h2>
+        <div class="user-info">
+            <span sec:authentication="name">用户名</span>
+            <span class="role-badge" sec:authentication="principal.authorities">角色</span>
+            <a th:href="@{/home}">返回首页</a>
+            <a th:href="@{/logout}">退出</a>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="card">
+            <h3>📋 用户专属页面</h3>
+            <p style="color:#555;margin-bottom:16px;">
+                欢迎，<strong th:text="${username}">用户名</strong>！
+                此页面只有 <code>ROLE_USER</code> 或 <code>ROLE_ADMIN</code> 用户可以访问。
+            </p>
+            <p style="font-size:14px;color:#888;">
+                当前权限：<code th:text="${authorities}">-</code>
+            </p>
+
+            <div class="info-box">
+                <strong>🔐 访问控制说明：</strong><br>
+                • 此页面由 SecurityConfig 中的 <code>.requestMatchers("/user/**").hasRole("USER")</code> 保护<br>
+                • <strong>AuthorizationFilter</strong> 在请求到达 Controller 之前检查权限<br>
+                • 如果权限不足，会抛出 <strong>AccessDeniedException</strong><br>
+                • ExceptionTranslationFilter 捕获异常 → 转发到 <code>/access-denied</code><br>
+                • <strong>Session 版对照</strong>：Session 版没有细粒度权限控制，所有登录用户权限相同
+            </div>
+
+            <!--
+            ★ sec:authorize — 根据角色条件渲染
+            只有 ROLE_ADMIN 用户能看到这个提示
+            -->
+            <div class="admin-hint" sec:authorize="hasRole('ROLE_ADMIN')">
+                💡 你是管理员，可以访问 <a th:href="@{/admin}" style="color:#ad6800;">管理后台</a>。
+            </div>
+
+            <div class="nav-links">
+                <a th:href="@{/home}">🏠 返回首页</a>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

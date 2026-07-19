@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh-CN"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>403 访问被拒绝 — Spring Security Demo</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f5f5;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .denied-container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+            padding: 50px;
+            width: 100%;
+            max-width: 550px;
+            text-align: center;
+        }
+        .denied-icon {
+            font-size: 80px;
+            margin-bottom: 20px;
+        }
+        .denied-container h1 {
+            color: #cf1322;
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+        .denied-container .status-code {
+            color: #888;
+            font-size: 14px;
+            margin-bottom: 24px;
+        }
+        .denied-container .message {
+            color: #555;
+            font-size: 15px;
+            line-height: 1.8;
+            margin-bottom: 20px;
+        }
+        .user-info {
+            background: #fff7e6;
+            border: 1px solid #ffd591;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 24px;
+            font-size: 13px;
+            color: #ad6800;
+            text-align: left;
+            line-height: 1.8;
+        }
+        .explain-box {
+            background: #f0f5ff;
+            border: 1px solid #adc6ff;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 24px;
+            font-size: 13px;
+            color: #1d39c4;
+            text-align: left;
+            line-height: 2;
+        }
+        .btn-home {
+            display: inline-block;
+            padding: 12px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            transition: transform 0.2s;
+        }
+        .btn-home:hover {
+            transform: translateY(-2px);
+        }
+        .btn-logout {
+            display: inline-block;
+            padding: 12px 30px;
+            background: #f5222d;
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            font-size: 15px;
+            margin-left: 12px;
+            transition: transform 0.2s;
+        }
+        .btn-logout:hover {
+            transform: translateY(-2px);
+        }
+        code { background: #fff; padding: 2px 6px; border-radius: 3px; font-size: 12px; }
+    </style>
+</head>
+<body>
+    <div class="denied-container">
+        <div class="denied-icon">🚫</div>
+        <h1>访问被拒绝</h1>
+        <p class="status-code">HTTP 403 — Forbidden</p>
+
+        <div class="message">
+            <!--
+            显示当前用户信息
+            如果用户未登录就没有 .username
+            -->
+            <span sec:authorize="isAuthenticated()">
+                用户 <strong sec:authentication="name">用户名</strong>，
+                你没有访问此页面所需的权限。
+            </span>
+            <span sec:authorize="!isAuthenticated()">
+                你尚未登录，请先登录。
+            </span>
+        </div>
+
+        <!--
+        当前用户信息（已登录状态下可以看到）
+        -->
+        <div class="user-info" sec:authorize="isAuthenticated()">
+            <strong>📋 当前登录信息：</strong><br>
+            用户名：<strong sec:authentication="name">-</strong><br>
+            权限：<code sec:authentication="principal.authorities">-</code><br>
+            <br>
+            💡 你的角色权限不足以访问该页面。<br>
+            尝试用 <code>demo / password123</code>（ROLE_ADMIN）登录来访问此页面。
+        </div>
+
+        <!--
+        ★ Spring Security Access Denied 处理机制说明
+        -->
+        <div class="explain-box">
+            <strong>🔍 Spring Security 的 Access Denied 处理机制：</strong><br>
+            ① <code>AuthorizationFilter</code> 检查了访问规则（如 <code>.hasRole("ADMIN")</code>）<br>
+            ② 发现当前用户权限不匹配 → 抛出 <code>AccessDeniedException</code><br>
+            ③ <code>ExceptionTranslationFilter</code> 捕获异常<br>
+            ④ <code>AccessDeniedHandler</code> 处理 → 转发到此页面<br>
+            <br>
+            <strong>Session 版对照：</strong><br>
+            Session 版 <strong>没有</strong> 这个功能。所有登录用户权限相同，<br>
+            无法实现"已登录但权限不足"的精细判断。<br>
+            在 Session 版中，任何登录用户都能访问任何受保护页面。
+        </div>
+
+        <!-- 按钮区域 -->
+        <div>
+            <a th:href="@{/home}" class="btn-home">🏠 返回首页</a>
+            <a th:href="@{/logout}" class="btn-logout">退出登录</a>
+        </div>
+    </div>
+</body>
+</html>

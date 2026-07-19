@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>注册 — Spring Security Demo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .register-container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 40px;
+            width: 100%;
+            max-width: 420px;
+        }
+        .register-container h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 8px;
+            font-size: 28px;
+        }
+        .register-container .subtitle {
+            text-align: center;
+            color: #888;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            color: #555;
+            font-weight: 500;
+            font-size: 14px;
+        }
+        .form-group input {
+            width: 100%;
+            padding: 12px 14px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        .form-group .hint {
+            font-size: 12px;
+            color: #999;
+            margin-top: 4px;
+        }
+        .btn-register {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .btn-register:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.5);
+        }
+        .error-message {
+            background: #fff2f0;
+            border: 1px solid #ffccc7;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 20px;
+            color: #cf1322;
+            font-size: 14px;
+        }
+        .login-link {
+            text-align: center;
+            margin-top: 20px;
+            color: #888;
+            font-size: 14px;
+        }
+        .login-link a {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 600;
+        }
+        .login-link a:hover {
+            text-decoration: underline;
+        }
+        .role-info {
+            background: #f0f5ff;
+            border: 1px solid #adc6ff;
+            border-radius: 8px;
+            padding: 12px;
+            margin-top: 20px;
+            font-size: 12px;
+            color: #555;
+            line-height: 1.8;
+        }
+    </style>
+</head>
+<body>
+    <div class="register-container">
+        <h1>📝 创建账户</h1>
+        <p class="subtitle">注册新用户（默认角色：ROLE_USER）</p>
+
+        <!-- 注册失败时显示错误信息 -->
+        <div th:if="${error}" class="error-message" th:text="${error}">
+            错误信息
+        </div>
+
+        <!--
+        注册表单
+        POST /register — 由 AuthController.register() 处理
+        ★ 注意：注册表单也需要 CSRF Token！
+          因为 Spring Security 默认对所有 POST 请求做 CSRF 检查。
+          即使 /register 在 SecurityConfig 中被 permitAll()，
+          CSRF 保护对所有 POST 仍然生效。
+        -->
+        <form th:action="@{/register}" method="post">
+            <!-- ★ CSRF Token — 必须！ -->
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+
+            <div class="form-group">
+                <label for="username">用户名</label>
+                <!--
+                注册失败时回填用户名（th:value）
+                不回填密码（安全考虑）
+                -->
+                <input type="text" id="username" name="username"
+                       th:value="${lastUsername}"
+                       placeholder="请输入用户名（至少3个字符）"
+                       required autofocus minlength="3" maxlength="50">
+                <span class="hint">3-50个字符，不可与已有用户重复</span>
+            </div>
+
+            <div class="form-group">
+                <label for="email">邮箱</label>
+                <input type="email" id="email" name="email"
+                       th:value="${lastEmail}"
+                       placeholder="请输入邮箱地址"
+                       required maxlength="100">
+                <span class="hint">用于账户识别，不可重复</span>
+            </div>
+
+            <div class="form-group">
+                <label for="password">密码</label>
+                <!--
+                ★ 密码不回填（th:value 不设置 password）
+                即使注册失败，也需要重新输入密码
+                -->
+                <input type="password" id="password" name="password"
+                       placeholder="请输入密码（至少6个字符）"
+                       required minlength="6">
+                <span class="hint">至少6个字符</span>
+            </div>
+
+            <button type="submit" class="btn-register">注 册</button>
+        </form>
+
+        <div class="login-link">
+            已有账户？<a th:href="@{/login}">立即登录</a>
+        </div>
+
+        <div class="role-info">
+            <strong>📋 注册说明：</strong><br>
+            • 新注册用户默认角色为 <code>ROLE_USER</code><br>
+            • ROLE_USER 可访问：/home、/user<br>
+            • ROLE_USER <strong>无法</strong>访问 /admin（会看到 403 页面）<br>
+            • 如需管理员权限，请在 H2 控制台手动修改<br>
+            • 注册成功后会自动登录
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,214 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+         https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!--
+    ================================================================
+    Spring Boot 3.3.0 父工程
+    ================================================================
+    统一管理所有 Spring 相关依赖的版本号：
+    - Spring Framework 6.1.x
+    - Spring Security 6.3.x
+    - Spring Data JPA 3.3.x
+    - Thymeleaf 3.1.x
+    不需要在子依赖中写版本号
+    ================================================================
+    -->
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>3.3.0</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>com.demo</groupId>
+    <artifactId>authentication-spring-security</artifactId>
+    <version>1.0.0</version>
+    <packaging>jar</packaging>
+    <name>Spring Security Authentication Demo</name>
+    <description>
+        【安全教学 Demo】
+        基于 Spring Security 6 安全框架的登录认证 + 角色授权演示项目。
+        与同一目录下的 Session 项目配套使用，展示从"手动认证"到"框架认证"的迁移过程。
+    </description>
+
+    <!--
+    ================================================================
+    Java 版本配置
+    ================================================================
+    Spring Boot 3.x 要求 Java 17+
+    Spring Security 6.x 也要求 Java 17+
+    ================================================================
+    -->
+    <properties>
+        <java.version>17</java.version>
+    </properties>
+
+    <!--
+    ================================================================
+    依赖管理
+    ================================================================
+    -->
+
+    <dependencies>
+
+        <!--
+        ================================================================
+        1. Spring Web (spring-boot-starter-web)
+        ================================================================
+        包含：
+        - spring-webmvc：Spring MVC 框架（DispatcherServlet、@Controller、@RequestMapping）
+        - spring-boot-starter-tomcat：内嵌 Tomcat 服务器
+        - jackson-databind：JSON 序列化/反序列化
+
+        对比 Session 版：完全相同的依赖
+        ================================================================
+        -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+
+        <!--
+        ================================================================
+        2. ★★★ Spring Security (spring-boot-starter-security) ★★★
+        ================================================================
+        【与 Session 版的关键区别】
+        Session 版只引入了 spring-security-crypto（仅 BCryptPasswordEncoder）
+        Security 版引入完整的 spring-boot-starter-security
+
+        完整引入后，Spring Boot 自动配置以下内容：
+        (1) SecurityFilterChain
+            - 一组安全过滤器链（12+ 个 Filter）
+            - 包括：SecurityContextPersistenceFilter、CsrfFilter、
+                    UsernamePasswordAuthenticationFilter、
+                    AuthorizationFilter 等
+        (2) DaoAuthenticationProvider
+            - 默认的认证提供者，负责：
+              a. 调用 UserDetailsService.loadUserByUsername() 加载用户
+              b. 调用 PasswordEncoder.matches() 验证密码
+        (3) 默认登录页面 /login（我们会自定义覆盖）
+        (4) 默认注销端点 /logout
+        (5) CSRF 保护（默认开启）
+        (6) Session 固定攻击防护
+        (7) 所有请求默认要求认证（401/302）
+
+        引入这个依赖后，不需要写任何代码，所有 URL 就已经被保护了！
+        访问任何 URL 都会跳转到 Spring Security 的默认登录页。
+        ================================================================
+        -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
+
+        <!--
+        ================================================================
+        3. Spring Data JPA (spring-boot-starter-data-jpa)
+        ================================================================
+        包含：
+        - spring-data-jpa：声明式仓库（findByUsername 自动生成 SQL）
+        - hibernate-core：JPA 实现，ORM 映射
+        - spring-boot-starter-jdbc：数据库连接
+
+        对比 Session 版：完全相同的依赖
+        ================================================================
+        -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-jpa</artifactId>
+        </dependency>
+
+        <!--
+        ================================================================
+        4. Thymeleaf 模板引擎 (spring-boot-starter-thymeleaf)
+        ================================================================
+        - 服务端 HTML 模板渲染
+        - 默认模板路径：classpath:/templates/
+        - 默认后缀：.html
+        - 在开发阶段设置 spring.thymeleaf.cache=false 关闭缓存
+
+        对比 Session 版：完全相同的依赖
+        ================================================================
+        -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-thymeleaf</artifactId>
+        </dependency>
+
+        <!--
+        ================================================================
+        5. ★★★ Thymeleaf Spring Security 扩展 ★★★
+        ================================================================
+        【Session 版没有这个依赖】
+
+        提供 Thymeleaf 模板中的 Spring Security 标签：
+        - sec:authorize="hasRole('ROLE_ADMIN')"  → 根据角色条件渲染
+        - sec:authentication="name"              → 获取当前用户名
+        - sec:authorize="isAuthenticated()"     → 判断是否已登录
+        - sec:authorize="isAnonymous()"         → 判断是否未登录
+
+        这些标签让 Thymeleaf 模板能在服务器端就判断权限，
+        不需要在 Controller 中把所有权限判断结果放入 Model。
+        ================================================================
+        -->
+        <dependency>
+            <groupId>org.thymeleaf.extras</groupId>
+            <artifactId>thymeleaf-extras-springsecurity6</artifactId>
+        </dependency>
+
+        <!--
+        ================================================================
+        6. H2 嵌入式内存数据库
+        ================================================================
+        - 零安装、零配置的关系型数据库
+        - 数据存储在内存中（应用重启即丢失）
+        - 数据会在 DataInitializer 中重新创建
+        - H2 Web 控制台：http://localhost:8082/h2-console
+
+        对比 Session 版：完全相同的依赖
+        ================================================================
+        -->
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+
+        <!--
+        ================================================================
+        7. 测试依赖 (spring-boot-starter-test)
+        ================================================================
+        包含：JUnit 5、Mockito、AssertJ 等测试框架
+        ================================================================
+        -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+
+    </dependencies>
+
+    <!--
+    ================================================================
+    构建配置
+    ================================================================
+    spring-boot-maven-plugin：
+    - 打包可执行 JAR（包含内嵌 Tomcat）
+    - mvn spring-boot:run 可直接运行
+    ================================================================
+    -->
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

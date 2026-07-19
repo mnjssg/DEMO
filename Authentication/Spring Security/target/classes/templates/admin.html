@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh-CN"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>管理后台 — Spring Security Demo</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f5f5;
+            min-height: 100vh;
+        }
+        .navbar {
+            background: linear-gradient(135deg, #f5222d 0%, #a8071a 100%);
+            padding: 16px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: white;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+        }
+        .navbar h2 { font-size: 20px; }
+        .navbar .user-info { font-size: 14px; }
+        .navbar a { color: white; text-decoration: none; margin-left: 16px; }
+        .container { max-width: 700px; margin: 30px auto; padding: 0 20px; }
+        .card {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+            padding: 30px;
+            margin-bottom: 20px;
+        }
+        .card h3 { color: #333; margin-bottom: 16px; }
+        .role-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 15px;
+            font-size: 12px;
+            font-weight: 600;
+            background: #ffd6e7;
+            color: #a8071a;
+        }
+        .warning-box {
+            background: #fff2f0;
+            border: 1px solid #ffccc7;
+            border-radius: 8px;
+            padding: 16px;
+            margin-top: 16px;
+            font-size: 13px;
+            color: #cf1322;
+            line-height: 1.8;
+        }
+        .info-box {
+            background: #fff7e6;
+            border: 1px solid #ffd591;
+            border-radius: 8px;
+            padding: 16px;
+            margin-top: 16px;
+            font-size: 13px;
+            color: #ad6800;
+            line-height: 1.8;
+        }
+        .nav-links { margin-top: 16px; }
+        .nav-links a {
+            display: inline-block;
+            padding: 10px 20px;
+            background: #f5222d;
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            margin-right: 10px;
+            font-size: 14px;
+        }
+        .nav-links a.home-link { background: #1890ff; }
+    </style>
+</head>
+<body>
+    <div class="navbar">
+        <h2>⚙️ 管理后台</h2>
+        <div class="user-info">
+            <span sec:authentication="name">用户名</span>
+            <span class="role-badge" sec:authentication="principal.authorities">角色</span>
+            <a th:href="@{/home}">返回首页</a>
+            <a th:href="@{/logout}">退出</a>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="card">
+            <h3>🛡️ 管理员专属页面</h3>
+            <p style="color:#555;margin-bottom:16px;">
+                欢迎，<strong th:text="${username}">管理员</strong>！
+                此页面只有 <code>ROLE_ADMIN</code> 用户可以访问。
+            </p>
+            <p style="font-size:14px;color:#888;">
+                当前权限：<code th:text="${authorities}">-</code>
+            </p>
+
+            <div class="warning-box">
+                <strong>🔒 高级权限控制说明：</strong><br>
+                • 此页面由 <code>.requestMatchers("/admin/**").hasRole("ADMIN")</code> 保护<br>
+                • <strong>ROLE_USER 用户无法访问此页面</strong><br>
+                • 如果 ROLE_USER 尝试访问 → AuthorizationFilter 拒绝 → 302 /access-denied<br>
+                • <strong>Session 版对照</strong>：Session 版完全没有这个能力。
+                所有登录用户看到的页面完全一样，无法对敏感功能做权限控制。
+            </div>
+
+            <div class="info-box">
+                <strong>💡 实验建议：</strong><br>
+                1. 退出当前账户<br>
+                2. 用 <code>user / password123</code>（ROLE_USER）登录<br>
+                3. 直接在地址栏输入 <code>/admin</code><br>
+                4. 观察：你会看到 <strong>/access-denied</strong> 页面（403 被拒绝）<br>
+                5. 再用 <code>demo / password123</code>（ROLE_ADMIN）登录<br>
+                6. 再次访问 <code>/admin</code> → 成功进入此页面<br>
+                <br>
+                这就是 Spring Security <strong>基于角色的访问控制（RBAC）</strong>的核心价值！
+            </div>
+
+            <div class="nav-links">
+                <a th:href="@{/home}" class="home-link">🏠 返回首页</a>
+                <a th:href="@{/user}">👤 用户主页</a>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
